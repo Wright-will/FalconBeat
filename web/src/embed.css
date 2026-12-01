@@ -1,0 +1,225 @@
+/* ── ?embed=1 — compact tap-to-listen bar, iframed into another page ──
+   Defaults match the WrightLites Remote Falcon bar; override per embed with
+   ?bg=0c1128&accent=7df2cc&text=fefee4 (or bg=none for transparent). */
+
+html.fb-embed {
+  --eb-bg: #0c1128;
+  --eb-accent: #7df2cc;
+  --eb-text: #fefee4;
+  /* A colour-scheme mismatch with the host page makes Chrome paint an
+     opaque backdrop behind the frame; "normal" keeps bg=none transparent. */
+  color-scheme: normal;
+  background: transparent;
+}
+html.fb-embed body {
+  min-height: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.eb {
+  height: 100dvh;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.6rem;
+  background: var(--eb-bg);
+  color: var(--eb-text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.15;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.eb button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.eb button:disabled {
+  cursor: default;
+}
+
+.eb-play {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--eb-accent);
+  background: color-mix(in srgb, var(--eb-accent) 10%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--eb-accent) 35%, transparent);
+  color: var(--eb-accent) !important;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.eb-play svg {
+  margin-left: 2px; /* optically centre the triangle */
+}
+.eb-play.on {
+  background: var(--eb-accent);
+  color: var(--eb-bg) !important;
+}
+.eb-play.on svg {
+  margin-left: 0;
+}
+.eb-play:active {
+  transform: scale(0.94);
+}
+
+.eb-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+.eb-text-btn {
+  background: none;
+  border: none;
+  padding: 0.4rem 0;
+}
+.eb-small {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.eb-big {
+  max-width: 100%;
+  font-size: 16px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--eb-accent) 45%, var(--eb-text));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff4d5e;
+  box-shadow: 0 0 6px #ff4d5e;
+  animation: eb-pulse 1.6s ease-in-out infinite;
+}
+@keyframes eb-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.eb.off .eb-play,
+.eb.off .eb-text {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.eb-out,
+.eb-link {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--eb-text) 22%, transparent);
+  background: color-mix(in srgb, var(--eb-text) 6%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--eb-text);
+  text-decoration: none;
+}
+.eb-out svg {
+  color: var(--eb-accent);
+}
+.eb-link {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  font-size: 15px;
+  opacity: 0.7;
+}
+
+/* Output chooser / fine-tune — replaces the bar's contents in place
+   (the iframe can't grow: the host page runs no script to resize it). */
+.eb-panel {
+  gap: 0.45rem;
+}
+.eb-panel-q {
+  flex: 0 0 auto;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.8;
+  max-width: 4.5rem;
+}
+.eb-chips {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.eb-chips::-webkit-scrollbar {
+  display: none;
+}
+.eb-chip {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--eb-text) 25%, transparent);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.eb-chip.on {
+  background: var(--eb-accent);
+  border-color: var(--eb-accent);
+  color: var(--eb-bg) !important;
+}
+.eb-done {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: var(--eb-accent);
+  color: var(--eb-bg) !important;
+  font-size: 17px;
+  font-weight: 800;
+}
+.eb-nudge {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3rem 0.2rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--eb-text) 25%, transparent);
+  background: transparent;
+}
+.eb-nudge strong {
+  font-size: 13px;
+}
+.eb-nudge span {
+  font-size: 10px;
+  opacity: 0.75;
+}
+.eb-ms {
+  flex: 0 0 auto;
+  width: 4.6rem;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--eb-accent);
+}
