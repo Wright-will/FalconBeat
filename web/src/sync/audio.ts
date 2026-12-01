@@ -131,6 +131,12 @@ class AudioEngine {
     return rawMs > MAX_TRUSTWORTHY_OUTPUT_LATENCY_MS ? 0 : rawMs;
   }
 
+  /** Unfiltered outputLatency in ms (0 before the context exists). */
+  getRawOutputLatencyMs(): number {
+    if (!this.ctx) return 0;
+    return (this.ctx.outputLatency ?? 0) * 1000;
+  }
+
   /** Total local playback latency the client subtracts from wait time */
   getCompensationMs(): number {
     return this.getFilteredOutputLatencyMs();
