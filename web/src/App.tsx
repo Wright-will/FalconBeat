@@ -2,6 +2,14 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { getUserDelayMs, setUserDelayMs, syncEngine, type EngineState } from "./sync/engine";
 import { audioEngine } from "./sync/audio";
 import {
+  acknowledgeOutputChoice,
+  chooseOutputProfile,
+  currentProfile,
+  getChosenProfileId,
+  OUTPUT_PROFILES,
+  outputLooksLikeBluetooth,
+} from "./sync/output";
+import {
   artCandidates,
   DEFAULT_SHOW,
   fetchNowPlaying,
@@ -173,25 +181,24 @@ function GearIcon() {
 }
 
 const TIMING_STEP_MS = 25;
-// Bluetooth sinks add codec+A2DP latency the OS won't report, so the audio
-// lands late vs the lights — presets advance playback (−ms) to compensate.
-const TIMING_PRESETS: { label: string; ms: number }[] = [
-  { label: "Wired / Built-in", ms: 0 },
-  { label: "BT Speaker", ms: -150 },
-  { label: "BT Headphones", ms: -200 },
-  { label: "Car Stereo", ms: -250 },
-];
 
 /**
  * Per-device playback timing dialog. The shared clock assumes zero output
  * latency beyond the filtered outputLatency; this lets a listener shift
  * their own audio ±ms when it doesn't line up with the lights.
  */
-function TimingDialog({ onClose }: { onClose: () => void }) {
+function TimingDialog({ onClose: close }: { onClose: () => void }) {
   const [ms, setMs] = useState(getUserDelayMs());
   const apply = (v: number) => {
     setUserDelayMs(v);
     setMs(getUserDelayMs());
+  };
+  const active = currentProfile(ms);
+  const btHint = !getChosenProfileId() && outputLooksLikeBluetooth();
+  // Closing counts as an answer, so the first-listen prompt shows only once.
+  const onClose = () => {
+    acknowledgeOutputChoice();
+    close();
   };
   return (
     <div className="dlg-backdrop" onClick={onClose}>
@@ -201,10 +208,28 @@ function TimingDialog({ onClose }: { onClose: () => void }) {
         aria-label="Playback timing"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="dlg-title">Playback timing</h2>
+        <h2 className="dlg-title">What are you listening on?</h2>
         <p className="dlg-sub">
-          Sound out of step with the lights? Tap a side until it matches.
+          {btHint
+            ? "Your phone reports extra delay, which usually means Bluetooth. Pick it below."
+            : "Bluetooth runs a little behind, so pick yours and we'll play it earlier."}
         </p>
+        <div className="dlg-presets">
+          {OUTPUT_PROFILES.map((p) => (
+            <button
+              key={p.id}
+              className={`dlg-preset${active?.id === p.id ? " on" : ""}`}
+              title={p.ms === 0 ? "On time" : `${Math.abs(p.ms)} ms earlier`}
+              onClick={() => {
+                chooseOutputProfile(p.id);
+                setMs(getUserDelayMs());
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <p className="dlg-sub">Still out of step with the lights? Tap a side until it matches.</p>
         <div className="dlg-adj">
           <button className="dlg-adj-btn" onClick={() => apply(ms - TIMING_STEP_MS)}>
             <strong>Sounds late</strong>
@@ -234,18 +259,6 @@ function TimingDialog({ onClose }: { onClose: () => void }) {
         <p className="dlg-value">
           {ms === 0 ? "On time" : `${Math.abs(ms)} ms ${ms > 0 ? "later" : "earlier"}`}
         </p>
-        <div className="dlg-presets">
-          {TIMING_PRESETS.map((p) => (
-            <button
-              key={p.label}
-              className={`dlg-preset${ms === p.ms ? " on" : ""}`}
-              title={`${p.ms} ms`}
-              onClick={() => apply(p.ms)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
         <button className="dlg-done" onClick={onClose}>
           Done
         </button>
@@ -635,7 +648,12 @@ function Listener() {
         </button>
         <button
           className={`np-play${listening ? " playing" : ""}`}
-          onClick={() => (listening ? syncEngine.leave() : void syncEngine.join())}
+          onClick={() => {
+            if (listening) return syncEngine.leave();
+            void syncEngine.join();
+            // First listen on this device: ask what they're listening on.
+            if (!getChosenProfileId()) setTimingOpen(true);
+          }}
           aria-label={listening ? "Stop listening" : "Listen"}
         >
           {listening ? <PauseIcon /> : <PlayIcon />}
