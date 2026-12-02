@@ -54,15 +54,33 @@
 	}
 
 	# Show audio pushed by the FPP plugin via ingest, served to devices
-	# straight from disk. Audio is immutable per show — cache hard.
-	# show.json/nowplaying.json/tags.json change constantly — no-cache.
-	handle /media/* {
+	# straight from disk (GET and HEAD — the plugin's mirror verifies
+	# uploads with HEAD).
+	#
+	# Caching rules:
+	# - Only files that exist get a cache lifetime. A 404 (track not
+	#   uploaded yet, or just evicted) is no-store, so Cloudflare can't
+	#   keep serving the 404 after the upload lands.
+	# - show.json/nowplaying.json/tags.json change constantly — no-cache.
+	# - Audio and art: short max-age, NOT immutable. The plugin re-uploads
+	#   an edited song under the same filename, so a cached copy must be
+	#   rechecked. After 60s the browser/Cloudflare revalidate with the
+	#   ETag/Last-Modified file_server sends; an unchanged file answers
+	#   304 with no body, so the edge still offloads the audio bytes.
+	handle_path /media/* {
 		root * /media
-		uri strip_prefix /media
-		@json path *.json
+		@missing not file
+		header @missing Cache-Control "no-store"
+		@json {
+			file
+			path *.json
+		}
 		header @json Cache-Control "no-cache, must-revalidate"
-		@audio not path *.json
-		header @audio Cache-Control "public, max-age=3600, immutable"
+		@static {
+			file
+			not path *.json
+		}
+		header @static Cache-Control "public, max-age=60, stale-while-revalidate=30"
 		file_server
 	}
 
@@ -73,9 +91,19 @@
 	handle {
 		root * /srv/falconbeat
 		try_files {path} /index.html
-		@assets path /assets/*
+		# Only a real hashed asset is immutable: a missing /assets/ path
+		# falls back to index.html and must not be cached for a year.
+		@assets {
+			path /assets/*
+			file
+		}
 		header @assets Cache-Control "public, max-age=31536000, immutable"
-		@html not path /assets/*
+		@html {
+			not {
+				path /assets/*
+				file
+			}
+		}
 		header @html Cache-Control "no-cache, must-revalidate"
 		file_server
 	}
