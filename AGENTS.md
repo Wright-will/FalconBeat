@@ -104,7 +104,7 @@ BeatSync only ever stores the URL.
   auto-disconnects.
 - Listener count = non-admin clients in `CLIENT_CHANGE` (plugin's creator
   socket is isAdmin, so it doesn't count).
-- Caddy serves `/media/*.json` with `no-cache`; audio keeps `immutable`.
+- Caddy serves `/media/*.json` with `no-cache`; audio and art get `max-age=60` (not immutable: an edited song is re-uploaded under the same name, and the ETag lets caches revalidate with a 304); a missing `/media/` file is a `no-store` 404.
 
 All upstream deltas live in **`deploy/beatsync.patch`** — a unified diff
 applied with `git apply` in the image build (the submodule itself stays
